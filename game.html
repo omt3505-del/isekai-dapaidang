@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>异世界大排档 · 试营业</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>异世界大排档</h1>
+    <p id="level-info"></p>
+  </header>
+  <div id="customers"></div>
+  <div id="pile"></div>
+  <div id="toolbar">
+    <button id="home-link" title="回主页">🏠</button>
+    <button id="shake-btn" title="摇晃食材堆">摇一摇</button>
+    <button id="restart-btn" title="重新开张">↻</button>
+  </div>
+  <div id="slot-bar">
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+    <div class="cell"></div>
+  </div>
+  <footer id="hint">试营业版 v9 · 完美清空：每关食材恰好售罄</footer>
+</div>
+<div id="intro" class="hidden">
+  <div class="intro-card">
+    <small id="intro-floor"></small>
+    <h2 id="intro-theme"></h2>
+    <div class="intro-orn">— ✦ —</div>
+    <p id="intro-level"></p>
+    <p id="intro-goal"></p>
+    <div id="intro-recipe"></div>
+    <div id="intro-chips"></div>
+    <button id="intro-btn">开门营业</button>
+  </div>
+</div>
+<div id="overlay" class="hidden">
+  <div class="dialog">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-text"></p>
+    <button id="dialog-btn"></button>
+  </div>
+</div>
+<script src="game.js?v=12"></script>
+</body>
+</html>

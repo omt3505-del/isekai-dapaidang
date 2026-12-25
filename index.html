@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>异世界大排档 · 主页</title>
+<style>
+:root { --gold: #ffd98a; --bg: #1a130c; --panel: #241a10; --line: #3d2d18; }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: #f0e6d2;
+  display: flex;
+  justify-content: center;
+}
+#app { width: min(100vw, 430px); min-height: 100vh; padding: 14px 14px 20px; display: flex; flex-direction: column; gap: 14px; }
+
+/* 顶栏 */
+#topbar { display: flex; justify-content: space-between; align-items: center; }
+.player { display: flex; gap: 8px; align-items: center; }
+.player .avatar { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff6df, #e6cf9d); border: 2px solid #a8895a; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; }
+.player b { font-size: 13px; display: block; }
+.player .lv { font-size: 10px; color: #b3a184; }
+.res { display: flex; gap: 6px; align-items: center; font-size: 12px; }
+.res .pill { background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; color: #d8c9a8; }
+.res button { font: inherit; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 50%; width: 32px; height: 32px; color: var(--gold); cursor: pointer; }
+
+/* 主推游戏卡片 */
+#hero {
+  position: relative;
+  border-radius: 22px;
+  border: 2px solid #7a5c2c;
+  padding: 24px 18px 18px;
+  text-align: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% -20%, rgba(255,150,60,.35), transparent 60%), linear-gradient(#2c2014, var(--panel));
+}
+#hero .foods { font-size: 26px; letter-spacing: 10px; margin-bottom: 6px; animation: bob 2.6s ease-in-out infinite alternate; }
+@keyframes bob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+#hero h1 { font-size: 28px; letter-spacing: 4px; color: var(--gold); text-shadow: 0 2px 14px rgba(255,180,80,.35); }
+#hero .tagline { font-size: 12px; color: #cbb795; margin-top: 6px; }
+#hero .meta { display: flex; justify-content: center; gap: 8px; margin-top: 10px; font-size: 11px; flex-wrap: wrap; }
+#hero .meta span { border: 1px solid #6b5330; border-radius: 999px; padding: 3px 10px; color: #d8c9a8; }
+.cta {
+  display: block; margin: 16px auto 0; width: 82%; max-width: 280px;
+  text-decoration: none; text-align: center; font-size: 17px; letter-spacing: 2px;
+  color: #2a1a08; background: linear-gradient(#ffcf7d, #ffb35c);
+  border-radius: 999px; padding: 13px 0; font-weight: 700;
+  box-shadow: 0 6px 18px rgba(255,170,70,.35); cursor: pointer;
+}
+.cta:active { transform: translateY(2px); }
+#hero .note { font-size: 11px; color: #6f5f45; margin-top: 10px; }
+
+/* 模块区 */
+.sec-title { font-size: 13px; color: #b3a184; letter-spacing: 2px; }
+#modules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mod { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 6px; text-align: center; cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
+.mod:active { transform: scale(.94); }
+.mod .mi { font-size: 26px; display: block; }
+.mod .mt { font-size: 12px; color: #d8c9a8; display: block; margin-top: 6px; }
+.mod .ms { font-size: 10px; color: #6f5f45; display: block; margin-top: 2px; }
+.mod.hot { border-color: #a06a2c; background: linear-gradient(#332413, #2a1c0e); }
+.mod.hot .ms { color: #c98d45; }
+
+/* 我的其他游戏 */
+#others { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.other { display: flex; gap: 10px; align-items: center; background: rgba(255,255,255,.03); border: 1px dashed var(--line); border-radius: 16px; padding: 10px; cursor: pointer; }
+.other:active { transform: scale(.97); }
+.other .oi { font-size: 24px; }
+.other b { font-size: 12px; display: block; }
+.other span { font-size: 10px; color: #6f5f45; }
+footer { text-align: center; font-size: 10px; color: #57492f; }
+
+/* 底部抽屉 */
+#mask { position: fixed; inset: 0; background: rgba(8,5,2,.7); z-index: 900; opacity: 0; pointer-events: none; transition: opacity .2s; }
+#mask.on { opacity: 1; pointer-events: auto; }
+#sheet {
+  position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 105%);
+  width: min(100vw, 430px); max-height: 78vh; overflow: auto;
+  background: var(--panel); border: 2px solid #7a5c2c; border-bottom: none;
+  border-radius: 24px 24px 0 0; padding: 16px 16px 30px; z-index: 901;
+  transition: transform .25s ease;
+}
+#sheet.on { transform: translate(-50%, 0); }
+#sheet h3 { color: var(--gold); font-size: 16px; text-align: center; margin-bottom: 4px; }
+#sheet .sub { text-align: center; font-size: 11px; color: #8d7a5c; margin-bottom: 14px; }
+#sheet .close { position: absolute; right: 14px; top: 12px; background: none; border: none; color: #8d7a5c; font-size: 20px; cursor: pointer; }
+.layer { margin-bottom: 16px; }
+.layer .lh { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--gold); margin-bottom: 8px; }
+.layer .lh small { color: #8d7a5c; font-size: 10px; }
+.nodes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.node { border: 1px solid var(--line); border-radius: 14px; padding: 10px 4px; text-align: center; font-size: 14px; color: #d8c9a8; cursor: pointer; background: rgba(255,255,255,.03); }
+.node small { display: block; font-size: 10px; color: #8d7a5c; margin-top: 3px; }
+.node.now { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 10px rgba(255,217,138,.3); }
+.node.now small { color: var(--gold); }
+.node.done { border-color: #4a6b4a; color: #9fd99f; }
+.node.done small { color: #9fd99f; }
+.node.lock { opacity: .45; cursor: not-allowed; }
+.dex { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin-bottom: 8px; background: rgba(255,255,255,.02); }
+.dex .de { font-size: 24px; width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #fff6df, #e6cf9d); border: 2px solid #a8895a; display: flex; align-items: center; justify-content: center; flex: none; }
+.dex .db { flex: 1; }
+.dex b { font-size: 13px; }
+.dex .tag { font-size: 9px; color: #9fd99f; border: 1px solid #4a6b4a; border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+.dex .tag.locked { color: #8d7a5c; border-color: #4a3a22; }
+.dex .dd { font-size: 10px; color: #b3a184; margin-top: 4px; line-height: 1.6; }
+
+/* 提示条 */
+#toast {
+  position: fixed; left: 50%; bottom: 16%; transform: translate(-50%, 8px);
+  background: rgba(20,14,8,.95); border: 1px solid #7a5c2c; color: #ffd98a;
+  font-size: 12px; border-radius: 999px; padding: 9px 18px;
+  opacity: 0; pointer-events: none; transition: all .22s; z-index: 950; white-space: nowrap;
+}
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="player">
+      <span class="avatar">🧑‍🍳</span>
+      <div><b>见习摊主</b><span class="lv">Lv.1 · 侦察兵食堂荣誉雇员</span></div>
+    </div>
+    <div class="res">
+      <span class="pill">🪙 1,280</span>
+      <span class="pill">💎 36</span>
+      <button id="btn-settings">⚙️</button>
+    </div>
+  </div>
+
+  <section id="hero">
+    <div class="foods">🍢🍄🦑🐍</div>
+    <h1>异世界大排档</h1>
+    <p class="tagline">迷宫魔物 · 现抓现做 · 三连出餐直送食客</p>
+    <div class="meta"><span>🔥 试营业中</span><span>地下城 1-3 层可玩</span></div>
+    <a class="cta" href="game.html" id="hero-cta">🍳 开始营业</a>
+    <p class="note" id="hero-note">地下城 1-1 · 烤炉生火，等着你开张</p>
+  </section>
+
+  <h2 class="sec-title">经营模块</h2>
+  <section id="modules">
+    <div class="mod hot" data-mod="map"><span class="mi">🗺️</span><span class="mt">地下城地图</span><span class="ms" id="map-ms">3 层 · 9 关</span></div>
+    <div class="mod" data-mod="dex"><span class="mi">📖</span><span class="mt">魔物图鉴</span><span class="ms">已收录 4/6</span></div>
+    <div class="mod" data-mod="decor"><span class="mi">🏕️</span><span class="mt">摊位装扮</span><span class="ms">开发中</span></div>
+    <div class="mod" data-mod="daily"><span class="mi">📋</span><span class="mt">每日任务</span><span class="ms">开发中</span></div>
+    <div class="mod" data-mod="shop"><span class="mi">🛒</span><span class="mt">金币商店</span><span class="ms">开发中</span></div>
+    <div class="mod" data-mod="rank"><span class="mi">🏆</span><span class="mt">排行榜</span><span class="ms">开发中</span></div>
+  </section>
+
+  <h2 class="sec-title">我的其他游戏</h2>
+  <section id="others">
+    <div class="other" data-mod="star"><span class="oi">✨</span><div><b>星途制作局</b><span>偶像经营 · H5</span></div></div>
+    <div class="other" data-mod="jiang"><span class="oi">🏮</span><div><b>绛珠</b><span>互动剧情 · 小程序</span></div></div>
+  </section>
+
+  <footer>异世界大排档 · 主页原型 v0.1 · 模块均可点击体验</footer>
+</div>
+
+<div id="mask"></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// 关卡数据与 game.js 保持同构：3 个自选主题 × 每主题 6 关
+const THEMES = [
+  {
+    id: 'grill', floor: 1, name: '炭火烧烤摊', emoji: '🍢',
+    levels: [
+      { name: '烤炉生火', goal: 4 }, { name: '冒出油香', goal: 5 }, { name: '排起长队', goal: 5 },
+      { name: '哥布林的食盒', goal: 6, tag: '🔑钥匙机制' }, { name: '老饕的考验', goal: 6, tag: '🔑' }, { name: '烤炉传说', goal: 7, tag: '🔑' },
+    ],
+  },
+  {
+    id: 'hotpot', floor: 2, name: '迷宫红汤锅', emoji: '🍲',
+    levels: [
+      { name: '红汤开涮', goal: 5 }, { name: '辣得跳脚', goal: 6 },
+      { name: '蒙着盖的锅', goal: 6, tag: '🥘掀盖机制' }, { name: '锅底见金', goal: 7, tag: '🥘' },
+      { name: '钥匙与红汤', goal: 7, tag: '🔑🥘' }, { name: '红汤传说', goal: 8, tag: '🔑🥘' },
+    ],
+  },
+  {
+    id: 'oden', floor: 3, name: '黄金关东煮', emoji: '🍡',
+    levels: [
+      { name: '黄金开锅', goal: 6 }, { name: '关东名物', goal: 7 },
+      { name: '封印的汤锅', goal: 7, tag: '🔑🥘' }, { name: '深层来客', goal: 7, tag: '🔑' },
+      { name: '传说食谱', goal: 8, tag: '🥘' }, { name: '地下城之王', goal: 8, tag: '🔑🥘' },
+    ],
+  },
+];
+const PROGRESS_KEY = 'dapaidang_progress_v2';
+const LAST_KEY = 'dapaidang_last_v2';
+const loadAll = () => { try { return JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {}; } catch { return {}; } };
+const themeProgress = (id) => Math.min(loadAll()[id] || 0, 6);
+
+const MONSTERS = [
+  { emoji: '🟢', name: '史莱姆', unlock: 1, desc: '弹性十足，甜党咸党都在骂', dishes: ['炙烤史莱姆串', '八秒涮史莱姆', '爆浆史莱姆福袋'] },
+  { emoji: '🍄', name: '迷宫蘑菇', unlock: 1, desc: '行走蘑菇，下锅前还在跑', dishes: ['酥炸迷宫菇串', '红汤涮蘑菇', '迷宫菇伞煮'] },
+  { emoji: '🌱', name: '曼德拉草', unlock: 1, desc: '烤制过程持续尖叫，赠送耳塞', dishes: ['尖叫曼德拉串', '吸饱红汤的曼德拉草', '曼德拉萝卜'] },
+  { emoji: '🐍', name: '鸡蛇兽', unlock: 1, desc: '口感像鸡肉，别问为什么', dishes: ['鸡蛇双翼串', '鸡蛇肉卷', '鸡蛇甘露煮'] },
+  { emoji: '🦑', name: '触手怪', unlock: 2, desc: '会自己卷紧签子，越烤越紧', dishes: ['炭烤触手串', '涮触手', '触手卷'] },
+  { emoji: '🐟', name: '盲眼鱼', unlock: 3, desc: '在黑暗中长大，在油锅里重见光明', dishes: ['盲眼鱼一夜干', '深渊鱼片', '盲眼鱼鱼饼'] },
+];
+
+const maskEl = document.getElementById('mask');
+const sheetEl = document.getElementById('sheet');
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1600);
+}
+
+function openSheet(title, sub, bodyHtml) {
+  sheetEl.innerHTML = `<button class="close">✕</button><h3>${title}</h3><p class="sub">${sub}</p>${bodyHtml}`;
+  sheetEl.classList.add('on');
+  maskEl.classList.add('on');
+  sheetEl.querySelector('.close').addEventListener('click', closeSheet);
+}
+
+function closeSheet() {
+  sheetEl.classList.remove('on');
+  maskEl.classList.remove('on');
+}
+maskEl.addEventListener('click', closeSheet);
+
+function openMap() {
+  const html = THEMES.map((t) => {
+    const p = themeProgress(t.id);
+    const total = t.levels.length;
+    return `
+    <div class="layer">
+      <div class="lh">地下城 ${t.floor} 层 · ${t.emoji} ${t.name}<small>${p}/${total} 关</small></div>
+      <div class="nodes">
+        ${t.levels.map((lv, i) => {
+          const state = i < p ? 'done' : i === p ? 'now' : 'lock';
+          const label = state === 'done' ? `第${i + 1}关 ✔` : state === 'now' ? `第${i + 1}关` : `🔒 第${i + 1}关`;
+          const tip = lv.tag ? `${lv.tag} · ` : '';
+          return `
+          <div class="node ${state === 'now' ? 'now' : ''} ${state === 'lock' ? 'lock' : ''} ${state === 'done' ? 'done' : ''}" data-theme="${t.id}" data-i="${i}" data-state="${state}">
+            ${label}
+            <small>${state === 'lock' ? '未解锁' : tip + `${lv.name} · ${lv.goal} 位客人`}</small>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  openSheet('🗺️ 选择地下城', '三家店随你挑 · 每店 6 关线性解锁 · 不限次数重试', html);
+  sheetEl.querySelectorAll('.node').forEach((n) => {
+    n.addEventListener('click', () => {
+      if (n.dataset.state === 'lock') { toast('🔒 先通关前面的关卡'); return; }
+      const t = THEMES.find((x) => x.id === n.dataset.theme);
+      toast(`地下城 ${t.floor} 层 · 第${+n.dataset.i + 1}关 ${t.levels[+n.dataset.i].name}，出发！`);
+      setTimeout(() => { location.href = `game.html?theme=${t.id}&lv=${n.dataset.i}`; }, 400);
+    });
+  });
+}
+
+function openDex() {
+  const html = MONSTERS.map((m) => `
+    <div class="dex">
+      <div class="de">${m.emoji}</div>
+      <div class="db">
+        <b>${m.name}</b><span class="tag ${m.unlock === 1 ? '' : 'locked'}">${m.unlock === 1 ? '已收录' : '🔒 地下城 ' + m.unlock + ' 层解锁'}</span>
+        <div class="dd">${m.desc}<br>烧烤：${m.dishes[0]} · 红汤：${m.dishes[1]} · 关东煮：${m.dishes[2]}</div>
+      </div>
+    </div>`).join('');
+  openSheet('📖 魔物图鉴', '同一批魔物，在三层地下城有三种做法', html);
+}
+
+const MODS = {
+  map: openMap,
+  dex: openDex,
+  decor: () => toast('🏕️ 摊位装扮 · 规划于正式版（摊车 / 灯牌 / 品牌皮肤）'),
+  daily: () => toast('📋 每日任务 · 规划于正式版（今日营业额 / 招待 X 位客人）'),
+  shop: () => toast('🛒 金币商店 · 规划于正式版（摇堆补给 / 解锁新魔物）'),
+  rank: () => toast('🏆 排行榜 · 规划于正式版（最深下潜纪录 / 省份摊主榜）'),
+  star: () => toast('✨ 星途制作局 · 已有 H5 原型（桌面「娱乐公司模拟经营游戏」目录）'),
+  jiang: () => toast('🏮 绛珠 · 已有小程序工程（桌面「绛珠」目录）'),
+};
+
+document.querySelectorAll('[data-mod]').forEach((el) => {
+  el.addEventListener('click', () => MODS[el.dataset.mod]());
+});
+document.getElementById('btn-settings').addEventListener('click', () => toast('⚙️ 设置 · 音效 / 震动 / 画质（原型占位）'));
+
+// 真实进度联动
+(() => {
+  const sums = THEMES.map((t) => themeProgress(t.id));
+  const totalDone = sums.reduce((a, b) => a + b, 0);
+  const allDone = THEMES.every((t, i) => sums[i] >= t.levels.length);
+  const lastId = localStorage.getItem(LAST_KEY);
+  const lastTheme = THEMES.find((t) => t.id === lastId) || THEMES[0];
+  const lv = lastTheme.levels[Math.min(themeProgress(lastTheme.id), lastTheme.levels.length - 1)];
+  document.getElementById('hero-note').textContent =
+    totalDone === 0 ? '三家店都开着门，先去地下城 1 层看看？'
+    : allDone ? '三个地下城全部制霸——你就是传说中的地下城摊王！'
+    : `上次营业：${lastTheme.emoji} ${lastTheme.name} 第${Math.min(themeProgress(lastTheme.id) + 1, lastTheme.levels.length)}关 ${lv.name}`;
+  document.getElementById('hero-cta').href = `game.html?theme=${lastTheme.id}`;
+  document.getElementById('map-ms').textContent = `3 家店 · 18 关 · 已过 ${totalDone} 关`;
+  document.getElementById('hero').querySelector('.meta').innerHTML =
+    THEMES.map((t, i) => `<span>${t.emoji} ${t.name} ${sums[i]}/${t.levels.length}</span>`).join('');
+})();
+</script>
+</body>
+</html>

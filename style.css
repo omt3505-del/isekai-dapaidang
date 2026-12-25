@@ -1,0 +1,314 @@
+:root {
+  --gold: #ffd98a;
+  --bg: #1a130c;
+  --panel: #241a10;
+  --line: #3d2d18;
+  --glow: rgba(255, 196, 96, .10);
+}
+/* 分层主题：1 层炭火橙、2 层红汤、3 层关东煮金黄 */
+#app[data-theme="grill"]   { --gold: #ffb35c; --glow: rgba(255, 140, 60, .14); }
+#app[data-theme="hotpot"]  { --gold: #ff8f7a; --glow: rgba(230, 60, 50, .16); }
+#app[data-theme="oden"]    { --gold: #ffe08a; --glow: rgba(255, 215, 100, .16); }
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: #f0e6d2;
+  display: flex;
+  justify-content: center;
+  touch-action: manipulation;
+}
+#app { width: min(100vw, 430px); height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+
+header { text-align: center; padding: 10px 12px 6px; }
+h1 { font-size: 22px; letter-spacing: 3px; color: var(--gold); text-shadow: 0 2px 12px rgba(255, 190, 80, .25); }
+#level-info { font-size: 13px; color: #d8c9a8; margin-top: 5px; }
+
+/* 顾客区 */
+#customers {
+  flex: none;
+  height: 108px;
+  margin: 2px 12px 6px;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+}
+.customer {
+  width: 150px;
+  border-radius: 16px;
+  border: 2px solid #4a3a22;
+  background: linear-gradient(#2c2014, var(--panel));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  animation: cardin .35s ease;
+}
+@keyframes cardin {
+  from { transform: translateY(14px) scale(.9); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+.customer .c-emoji { font-size: 33px; line-height: 1.1; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
+.customer .c-name { font-size: 11px; color: #cbb795; }
+.customer .c-bubble {
+  margin-top: 3px;
+  background: rgba(255, 217, 138, .12);
+  border: 1px solid #6b5330;
+  border-radius: 10px;
+  padding: 2px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.customer .c-want { font-size: 13px; letter-spacing: 1px; }
+.customer .c-want .w-em { opacity: .4; display: inline-block; }
+.customer .c-want .w-em.got { opacity: 1; animation: emgot .3s ease; }
+@keyframes emgot { 50% { transform: scale(1.4); } }
+.customer .c-dish { font-size: 10px; color: var(--gold); }
+.customer .c-have { font-size: 10px; color: #9fd99f; }
+.customer .c-bubble.pulse { animation: bubblepulse .5s ease; }
+@keyframes bubblepulse { 50% { background: rgba(255, 217, 138, .3); transform: scale(1.08); } }
+.customer.served {
+  border-color: #7ec97e;
+  animation: served .8s ease forwards;
+}
+@keyframes served {
+  0%   { transform: none; }
+  30%  { transform: scale(1.06); box-shadow: 0 0 18px rgba(126, 201, 126, .45); }
+  100% { transform: scale(.9); opacity: 0; }
+}
+
+/* 食材堆 */
+#pile {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  margin: 4px 12px 2px;
+  border-radius: 18px;
+  border: 2px solid var(--line);
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--glow), transparent 55%),
+    var(--panel);
+  overflow: hidden;
+}
+.tile {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff6df, #e6cf9d);
+  border: 2px solid #a8895a;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .5);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
+  transition: left .34s ease, top .34s ease, transform .16s ease, filter .16s ease;
+}
+.tile.blocked { filter: grayscale(.75) brightness(.5); cursor: default; }
+@media (hover: hover) { .tile:not(.blocked):hover { filter: brightness(1.1); } }
+.tile.wiggle { animation: wiggle .32s ease; }
+@keyframes wiggle {
+  25% { transform: translate(-50%, -50%) rotate(calc(var(--rot) - 7deg)) scale(.93); }
+  65% { transform: translate(-50%, -50%) rotate(calc(var(--rot) + 6deg)) scale(.95); }
+}
+.tile.drop { animation: dropin .45s ease; }
+@keyframes dropin {
+  0%   { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+  60%  { transform: translate(-50%, -50%) scale(.95); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+/* 特殊件：哥布林食盒（右上）与蒙盖的锅（左上） */
+.lockbox, .lidded {
+  position: absolute;
+  top: 10px;
+  width: 92px; height: 92px;
+  border-radius: 14px;
+  border: 2px solid #7a5c2c;
+  background: linear-gradient(#332413, #2a1c0e);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .5), inset 0 0 12px rgba(255, 190, 90, .08);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; z-index: 5;
+}
+.lockbox { right: 10px; }
+.lidded { left: 10px; }
+.lockbox .b-em, .lidded .b-em { font-size: 27px; line-height: 1.1; }
+.lockbox small, .lidded small { font-size: 10px; color: #cbb795; }
+.lockbox .b-tip, .lidded .b-tip { color: var(--gold); }
+.lockbox.opening, .lidded.opening { animation: boxopen .65s ease forwards; pointer-events: none; }
+@keyframes boxopen {
+  0%   { transform: rotate(0) scale(1); opacity: 1; }
+  25%  { transform: rotate(-7deg) scale(1.05); }
+  55%  { transform: rotate(7deg) scale(1.1); box-shadow: 0 0 22px rgba(255, 217, 138, .5); }
+  100% { transform: rotate(0) scale(1.35); opacity: 0; }
+}
+
+#toolbar { display: flex; justify-content: center; align-items: center; gap: 10px; padding: 2px 0 6px; }
+button { font: inherit; }
+#toolbar button, .dialog button {
+  background: linear-gradient(#4a3517, #382711);
+  color: var(--gold);
+  border: 1px solid #7a5c2c;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+}
+#toolbar #shake-btn { padding: 9px 20px; font-size: 14px; }
+#toolbar #home-link, #toolbar #restart-btn {
+  width: 38px; height: 38px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; line-height: 1; border-radius: 50%;
+  flex: none;
+}
+#toolbar button:not(:disabled):active, .dialog button:active { transform: translateY(1px); }
+button:disabled { opacity: .35; cursor: default; }
+
+/* 餐盘（5 格） */
+#slot-bar {
+  height: 96px;
+  flex: none;
+  margin: 0 12px 8px;
+  border-radius: 18px;
+  border: 2px dashed #6b5330;
+  background: rgba(0, 0, 0, .28);
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.cell {
+  width: 58px; height: 58px; flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 217, 138, .14);
+  background: rgba(255, 255, 255, .03);
+  position: relative;
+}
+.cell .mini {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff6df, #e6cf9d);
+  border: 2px solid #a8895a;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+  transition: opacity .18s;
+}
+.cell .mini.incoming { opacity: 0; }
+.cell .mini.wanted {
+  border-color: var(--gold);
+  box-shadow: 0 0 10px rgba(255, 217, 138, .55);
+}
+
+#hint { text-align: center; font-size: 11px; color: #6f5f45; padding: 0 0 10px; }
+
+/* 飞行与出餐动效 */
+.flyer {
+  position: fixed;
+  z-index: 500;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff6df, #e6cf9d);
+  border: 2px solid #a8895a;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .5);
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  transition: left .3s cubic-bezier(.35, .8, .4, 1), top .3s cubic-bezier(.35, .8, .4, 1), transform .3s;
+}
+.popfx {
+  position: fixed;
+  z-index: 700;
+  pointer-events: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff6df, #e6cf9d);
+  border: 2px solid #a8895a;
+  display: flex; align-items: center; justify-content: center;
+  transform: translate(-50%, -50%);
+  animation: popfx .4s ease forwards;
+}
+@keyframes popfx {
+  0%   { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+}
+.serve-label {
+  position: fixed;
+  z-index: 700;
+  pointer-events: none;
+  color: var(--gold);
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .8);
+  white-space: nowrap;
+  animation: rise .9s ease forwards;
+}
+@keyframes rise {
+  0%   { opacity: 0; transform: translate(-50%, -60%); }
+  20%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -150%); }
+}
+
+/* 开场欢迎卡：进场先看店，再揭幕摊位 */
+#intro {
+  position: fixed; inset: 0; z-index: 950;
+  background: rgba(10, 6, 2, .80);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 1; transition: opacity .32s ease;
+}
+#intro.hidden { display: none; }
+#intro.fadeout { opacity: 0; pointer-events: none; }
+.intro-card {
+  width: min(86vw, 330px);
+  background: linear-gradient(#2c2014, var(--panel));
+  border: 2px solid #7a5c2c;
+  border-radius: 22px;
+  padding: 26px 22px 22px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .6);
+  animation: introin .38s ease;
+}
+@keyframes introin {
+  from { transform: translateY(18px) scale(.92); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+#intro-floor { display: block; font-size: 12px; color: #b3a184; letter-spacing: 3px; }
+#intro-theme { font-size: 26px; color: var(--gold); letter-spacing: 2px; margin: 8px 0 4px; text-shadow: 0 2px 12px rgba(255, 190, 80, .3); }
+.intro-orn { color: #6b5330; font-size: 11px; letter-spacing: 2px; margin: 6px 0 10px; }
+#intro-level { font-size: 15px; color: #f0e6d2; }
+#intro-goal { font-size: 13px; color: #cbb795; margin-top: 6px; }
+#intro-chips { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+#intro-chips:empty { display: none; }
+#intro-chips span { font-size: 12px; color: var(--gold); border: 1px solid #6b5330; border-radius: 10px; padding: 5px 10px; background: rgba(255, 217, 138, .08); }
+#intro-recipe { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+#intro-recipe span { font-size: 12px; color: #d8c9a8; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: rgba(255, 255, 255, .04); }
+#intro-btn {
+  margin-top: 18px; font: inherit; font-size: 16px; letter-spacing: 3px; font-weight: 700;
+  color: #2a1a08; background: linear-gradient(#ffcf7d, #ffb35c);
+  border: none; border-radius: 999px; padding: 11px 38px;
+  cursor: pointer; box-shadow: 0 6px 16px rgba(255, 170, 70, .35);
+}
+#intro-btn:active { transform: translateY(2px); }
+
+/* 食材错峰渐入：摊位揭幕时食材依次落位，避免满屏杂乱 */
+.tile.spawn { animation: spawnin .3s ease backwards; }
+@keyframes spawnin {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(var(--rot)) scale(.5); }
+  to   { opacity: 1; transform: translate(-50%, -50%) rotate(var(--rot)) scale(1); }
+}
+
+/* 结算弹窗 */
+#overlay {
+  position: fixed; inset: 0; z-index: 900;
+  background: rgba(8, 5, 2, .85);
+  display: flex; align-items: center; justify-content: center;
+}
+#overlay.hidden { display: none; }
+.dialog {
+  background: var(--panel);
+  border: 2px solid #7a5c2c;
+  border-radius: 22px;
+  padding: 30px 40px;
+  text-align: center;
+  max-width: 320px;
+  margin: 20px;
+}
+.dialog h2 { color: var(--gold); font-size: 21px; margin-bottom: 10px; }
+.dialog p { font-size: 13px; color: #cbb795; line-height: 1.7; margin-bottom: 18px; }

@@ -483,7 +483,7 @@ function spawnCustomer() {
 }
 
 const SPECIES_LIST = [
-  { avatar: 'assets/customers/human.webp', name: '人类冒险者' },
+  { avatar: 'assets/customers/human.webp?v=2', name: '人类冒险者' },
   { avatar: 'assets/customers/dwarf.webp', name: '矮人矿工' },
   { avatar: 'assets/customers/halfling.webp', name: '半身人旅者' },
   { avatar: 'assets/customers/elf.webp', name: '精灵游侠' },

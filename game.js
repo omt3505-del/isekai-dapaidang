@@ -360,18 +360,18 @@ function spawnCustomer() {
 }
 
 const SPECIES_LIST = [
-  { emoji: '🧑', name: '人类冒险者' },
-  { emoji: '🧔', name: '矮人矿工' },
-  { emoji: '🧒', name: '半身人旅者' },
-  { emoji: '🧝', name: '精灵游侠' },
-  { emoji: '🧌', name: '兽人佣兵' },
+  { avatar: 'assets/customers/human.webp', name: '人类冒险者' },
+  { avatar: 'assets/customers/dwarf.webp', name: '矮人矿工' },
+  { avatar: 'assets/customers/halfling.webp', name: '半身人旅者' },
+  { avatar: 'assets/customers/elf.webp', name: '精灵游侠' },
+  { avatar: 'assets/customers/orc.webp', name: '兽人佣兵' },
 ];
 
 function renderCustomer(c) {
   const el = document.createElement('div');
   el.className = 'customer';
   el.innerHTML = `
-    <div class="c-emoji">${c.species.emoji}</div>
+    <img class="c-avatar" src="${c.species.avatar}" alt="" width="52" height="52" draggable="false">
     <div class="c-name">${c.species.name}</div>
     <div class="c-bubble"><span class="c-want"></span><span class="c-dish"></span><span class="c-have"></span></div>`;
   customersEl.appendChild(el);

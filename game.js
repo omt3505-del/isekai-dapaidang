@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * 异世界大排档 v9 · 完美清空设计
+ * 异世界大排档 v10 · 完美清空设计
  * 每关的食材账本守恒：堆+食盒+锅盖 = 客人数×3，且每种数量都是 3 的倍数。
  * 顾客按本关菜单队列点单 → 最后一单出餐时堆恰好清空，过关即完美收摊。
  * 判负只剩一条线：餐盘 5 格塞满（不限次数立刻重试）。
@@ -17,6 +17,23 @@ const INGREDIENTS = [
   { id: 'key',        emoji: '🔑', name: '铁钥匙串', special: true },
 ];
 
+/*
+ * 异形菜品图登记表。
+ * 正式图片抠成透明底后，在这里登记路径与相对尺寸（相对当前关卡的 itemSize）：
+ *   grill: { mushroom: { src: 'assets/dishes/grill/mushroom.webp', w: 1.2, h: 0.86 } }
+ * 没登记的食材继续使用 emoji 圆形占位；登记后会按图片本身的宽高展示，不再套圆框。
+ * hitTest 使用图片 alpha 轮廓：透明部分可点穿到下面的食材。
+ */
+const DISH_ART = {
+  grill: {},
+  hotpot: {},
+  oden: {},
+};
+
+const HIT_MASK_SIZE = 80;
+const HIT_ALPHA_MIN = 28;
+const artMaskCache = new Map();
+
 const THEMES = [
   {
     id: 'grill', floor: 1, name: '炭火烧烤摊', emoji: '🍢', serveWord: '递串',
@@ -25,12 +42,12 @@ const THEMES = [
       cockatrice: '鸡蛇双翼串', tentacle: '炭烤触手串', fish: '盲眼鱼一夜干', key: '万能钥匙',
     },
     levels: [
-      { name: '烤炉生火', types: 4, itemSize: 60, goal: 4 },
-      { name: '冒出油香', types: 4, itemSize: 56, goal: 5 },
-      { name: '排起长队', types: 5, itemSize: 54, goal: 5 },
-      { name: '哥布林的食盒', types: 5, itemSize: 54, goal: 6, keyBox: true },
-      { name: '老饕的考验', types: 5, itemSize: 52, goal: 6, keyBox: true },
-      { name: '烤炉传说', types: 6, itemSize: 50, goal: 7, keyBox: true },
+      { name: '烤炉生火', types: 4, itemSize: 58, goal: 18 },
+      { name: '冒出油香', types: 4, itemSize: 56, goal: 20 },
+      { name: '排起长队', types: 5, itemSize: 54, goal: 22 },
+      { name: '哥布林的食盒', types: 5, itemSize: 52, goal: 24, keyBox: true },
+      { name: '老饕的考验', types: 5, itemSize: 50, goal: 24, keyBox: true },
+      { name: '烤炉传说', types: 6, itemSize: 48, goal: 27, keyBox: true },
     ],
   },
   {
@@ -40,12 +57,12 @@ const THEMES = [
       cockatrice: '鸡蛇肉卷', tentacle: '涮触手', fish: '深渊鱼片', key: '万能钥匙',
     },
     levels: [
-      { name: '红汤开涮', types: 5, itemSize: 54, goal: 5 },
-      { name: '辣得跳脚', types: 5, itemSize: 52, goal: 6 },
-      { name: '蒙着盖的锅', types: 5, itemSize: 52, goal: 6, lid: 2 },
-      { name: '锅底见金', types: 6, itemSize: 50, goal: 7, lid: 2 },
-      { name: '钥匙与红汤', types: 6, itemSize: 50, goal: 7, keyBox: true, lid: 3 },
-      { name: '红汤传说', types: 6, itemSize: 48, goal: 8, keyBox: true, lid: 3 },
+      { name: '红汤开涮', types: 5, itemSize: 54, goal: 20 },
+      { name: '辣得跳脚', types: 5, itemSize: 52, goal: 22 },
+      { name: '蒙着盖的锅', types: 5, itemSize: 52, goal: 24, lid: 8 },
+      { name: '锅底见金', types: 6, itemSize: 50, goal: 26, lid: 9 },
+      { name: '钥匙与红汤', types: 6, itemSize: 50, goal: 28, keyBox: true, lid: 10 },
+      { name: '红汤传说', types: 6, itemSize: 48, goal: 30, keyBox: true, lid: 11 },
     ],
   },
   {
@@ -55,12 +72,12 @@ const THEMES = [
       cockatrice: '鸡蛇甘露煮', tentacle: '触手卷', fish: '盲眼鱼鱼饼', key: '万能钥匙',
     },
     levels: [
-      { name: '黄金开锅', types: 5, itemSize: 52, goal: 6 },
-      { name: '关东名物', types: 6, itemSize: 50, goal: 7 },
-      { name: '封印的汤锅', types: 6, itemSize: 50, goal: 7, keyBox: true, lid: 2 },
-      { name: '深层来客', types: 6, itemSize: 48, goal: 7, keyBox: true },
-      { name: '传说食谱', types: 6, itemSize: 48, goal: 8, lid: 3 },
-      { name: '地下城之王', types: 6, itemSize: 46, goal: 8, keyBox: true, lid: 3 },
+      { name: '黄金开锅', types: 5, itemSize: 52, goal: 22 },
+      { name: '关东名物', types: 6, itemSize: 50, goal: 24 },
+      { name: '封印的汤锅', types: 6, itemSize: 50, goal: 26, keyBox: true, lid: 9 },
+      { name: '深层来客', types: 6, itemSize: 48, goal: 28, keyBox: true },
+      { name: '传说食谱', types: 6, itemSize: 48, goal: 30, lid: 11 },
+      { name: '地下城之王', types: 6, itemSize: 46, goal: 32, keyBox: true, lid: 12 },
     ],
   },
 ];
@@ -68,6 +85,7 @@ const THEMES = [
 const SLOT_COUNT = 5;
 const SHAKE_PER_LEVEL = 4;
 const COVER = 0.62;
+const CONTAINER_SHARE = 0.16;
 
 const pileEl = document.getElementById('pile');
 const slotBarEl = document.getElementById('slot-bar');
@@ -116,6 +134,107 @@ const pileCount = (type) => pile.filter((p) => p.type === type).length;
 const freeCount = (type) => pile.filter((p) => p.type === type && !p.blocked).length;
 const slotCount = (type) => slots.filter((s) => s === type).length;
 
+// ---------- 异形菜品图 ----------
+const artSpecOf = (type) => DISH_ART[curTheme().id]?.[type] || null;
+
+function tileDims(type) {
+  const s = curLevel().itemSize;
+  const art = artSpecOf(type);
+  if (!art) return { s, w: s, h: s, hitW: 1, hitH: 1, art: null };
+  const mask = artMaskCache.get(art.src)?.mask;
+  return {
+    s,
+    w: Math.round(s * (art.w ?? 1)),
+    h: Math.round(s * (art.h ?? 1)),
+    hitW: art.hitW ?? Math.max(0.3, mask?.coverX ?? 0.9),
+    hitH: art.hitH ?? Math.max(0.3, mask?.coverY ?? 0.9),
+    art,
+  };
+}
+
+function syncArtFootprint(src) {
+  const mask = artMaskCache.get(src)?.mask;
+  if (!mask) return;
+  let changed = false;
+  for (const it of pile) {
+    const art = artSpecOf(it.type);
+    if (!art || art.src !== src) continue;
+    it.hitW = art.hitW ?? Math.max(0.3, mask.coverX);
+    it.hitH = art.hitH ?? Math.max(0.3, mask.coverY);
+    changed = true;
+  }
+  if (changed) {
+    computeBlocked();
+    renderPile(false);
+  }
+}
+
+function artMarkup(type, className = '') {
+  const art = artSpecOf(type);
+  const cls = className ? ` class="${className}"` : '';
+  if (art) return `<img${cls} src="${art.src}" alt="" draggable="false">`;
+  return `<span${cls} aria-hidden="true">${ingOf(type).emoji}</span>`;
+}
+
+// 读取透明图片的 alpha 轮廓，让玩家点到透明区域时能穿透到下面一块食材
+function ensureArtMask(src) {
+  if (!src) return Promise.resolve(null);
+  if (artMaskCache.has(src)) return artMaskCache.get(src).promise;
+  const entry = { mask: null, promise: null };
+  entry.promise = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const S = HIT_MASK_SIZE;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = S;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const k = Math.min(S / img.naturalWidth, S / img.naturalHeight);
+        const dw = Math.max(1, Math.round(img.naturalWidth * k));
+        const dh = Math.max(1, Math.round(img.naturalHeight * k));
+        ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+        const data = ctx.getImageData(0, 0, S, S).data;
+        let minX = S, minY = S, maxX = -1, maxY = -1;
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+          if (data[(y * S + x) * 4 + 3] >= HIT_ALPHA_MIN) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+        entry.mask = maxX < 0 ? null : {
+          data, size: S,
+          coverX: (maxX - minX + 1) / S,
+          coverY: (maxY - minY + 1) / S,
+        };
+      } catch { entry.mask = null; }
+      resolve(entry.mask);
+      if (entry.mask) syncArtFootprint(src);
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+  artMaskCache.set(src, entry);
+  return entry.promise;
+}
+
+function randomSpotFor(type, rect, padL = 0, padR = 0) {
+  const d = tileDims(type);
+  const minY = d.h / 2 + 4;
+  const maxY = rect.height - d.h / 2 - 4;
+  const y = maxY > minY ? rand(minY, maxY) : (minY + maxY) / 2;
+  // 只有和顶部食盒/锅盖处在同一高度时才左右避让；下方整块宽度都可铺
+  const nearTools = padL > 0 || padR > 0 ? y - d.h / 2 < 112 : false;
+  const minX = d.w / 2 + 4 + (nearTools ? padL : 0);
+  const maxX = rect.width - d.w / 2 - 4 - (nearTools ? padR : 0);
+  const x = maxX > minX ? rand(minX, maxX) : (minX + maxX) / 2;
+  return { x: Math.max(2, x), y: Math.max(2, y), rot: rand(-(d.art ? 12 : 18), d.art ? 12 : 18) };
+}
+
+function newPileItem(type, x, y, z, rot) {
+  const d = tileDims(type);
+  return { id: nextId++, type, x, y, z, rot, w: d.w, h: d.h, hitW: d.hitW, hitH: d.hitH, blocked: false };
+}
+
 // ---------- 进度持久化 ----------
 const PROGRESS_KEY = 'dapaidang_progress_v2';
 const LAST_KEY = 'dapaidang_last_v2';
@@ -141,10 +260,10 @@ function buildPlan(lv) {
   let i = 0;
   while (extra > 0) { dishes[ts[i % ts.length]]++; extra--; i++; }
 
-  // 食盒/锅盖各锁 2 道菜（6 份），从份额里扣，计入总账
-  const takeContainerDishes = () => {
+  // 食盒/锅盖按本关份量锁住约 16% 的订单，内容物仍计入总账
+  const takeContainerDishes = (count) => {
     const picked = [];
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < count; k++) {
       const cand = ts.filter((t) => dishes[t] > 0).sort((a, b) => dishes[b] - dishes[a])[0];
       if (!cand) break;
       dishes[cand]--;
@@ -152,8 +271,9 @@ function buildPlan(lv) {
     }
     return picked;
   };
-  const boxTypes = lv.keyBox ? takeContainerDishes() : [];
-  const lidTypes = lv.lid ? takeContainerDishes() : [];
+  const lockedDishes = Math.max(3, Math.round(lv.goal * CONTAINER_SHARE));
+  const boxTypes = lv.keyBox ? takeContainerDishes(lockedDishes) : [];
+  const lidTypes = lv.lid ? takeContainerDishes(lockedDishes) : [];
 
   return { dishes, boxTypes, lidTypes };
 }
@@ -200,20 +320,18 @@ function startLevel(tIdx, lIdx) {
   shuffle(raw);
 
   const rect = pileEl.getBoundingClientRect();
-  const s = lv.itemSize;
-  const m = s / 2 + 4;
   const padL = lv.lid ? 104 : 0;
   const padR = lv.keyBox ? 104 : 0;
-  pile = raw.map((type, i) => ({
-    id: nextId++,
-    type,
-    x: rand(m + padL, Math.max(m + padL + 1, rect.width - m - padR)),
-    y: rand(m, Math.max(m + 1, rect.height - m)),
-    z: i + 1,
-    rot: rand(-18, 18),
-    blocked: false,
-  }));
+  pile = raw.map((type, i) => {
+    const spot = randomSpotFor(type, rect, padL, padR);
+    return newPileItem(type, spot.x, spot.y, i + 1, spot.rot);
+  });
   maxZ = pile.length;
+
+  for (const type of new Set(raw)) {
+    const art = artSpecOf(type);
+    if (art) ensureArtMask(art.src);
+  }
 
   if (lv.keyBox) {
     keyBox = { contents: plan.boxTypes.flatMap((t) => [t, t, t]), opened: false, el: null };
@@ -265,10 +383,11 @@ function refreshLidTip() {
 }
 
 function computeBlocked() {
-  const s = curLevel().itemSize * COVER;
   for (const a of pile) {
     a.blocked = pile.some(
-      (b) => b.z > a.z && Math.abs(b.x - a.x) < s && Math.abs(b.y - a.y) < s
+      (b) => b.z > a.z
+        && Math.abs(b.x - a.x) < ((a.w * a.hitW + b.w * b.hitW) / 2) * COVER
+        && Math.abs(b.y - a.y) < ((a.h * a.hitH + b.h * b.hitH) / 2) * COVER
     );
   }
 }
@@ -276,23 +395,27 @@ function computeBlocked() {
 // ---------- 容器出货（食盒/锅盖的内容物落堆） ----------
 function dropItems(types) {
   const rect = pileEl.getBoundingClientRect();
-  const s = curLevel().itemSize;
-  const m = s / 2 + 4;
   const padL = lid && !lid.opened ? 104 : 0;
   const padR = keyBox && !keyBox.opened ? 104 : 0;
-  const box = s * COVER;
-  const conflict = (x, y) =>
-    pile.reduce((acc, p) => acc + (Math.abs(p.x - x) < box && Math.abs(p.y - y) < box ? 1 : 0), 0);
+  const conflict = (type, x, y) => {
+    const d = tileDims(type);
+    return pile.reduce((acc, p) => acc + (
+      Math.abs(p.x - x) < ((p.w * p.hitW + d.w * d.hitW) / 2) * COVER
+      && Math.abs(p.y - y) < ((p.h * p.hitH + d.h * d.hitH) / 2) * COVER
+        ? 1 : 0
+    ), 0);
+  };
   for (const type of types) {
     let best = null;
     for (let tries = 0; tries < 10; tries++) {
-      const x = rand(m + padL, Math.max(m + padL + 1, rect.width - m - padR));
-      const y = rand(m, Math.max(m + 1, rect.height - m));
-      const c = conflict(x, y);
-      if (c === 0) { best = { x, y }; break; }
-      if (!best || c < best.c) best = { x, y, c };
+      const spot = randomSpotFor(type, rect, padL, padR);
+      const c = conflict(type, spot.x, spot.y);
+      if (!best || c < best.c) best = { ...spot, c };
+      if (c === 0) break;
     }
-    pile.push({ id: nextId++, type, x: best.x, y: best.y, z: ++maxZ, rot: rand(-18, 18), blocked: false });
+    pile.push(newPileItem(type, best.x, best.y, ++maxZ, best.rot));
+    const art = artSpecOf(type);
+    if (art) ensureArtMask(art.src);
   }
   computeBlocked();
   renderPile(false);
@@ -380,10 +503,9 @@ function renderCustomer(c) {
 }
 
 function refreshBubble(c) {
-  const ing = ingOf(c.type);
   c.el.dataset.type = c.type;
   c.el.querySelector('.c-want').innerHTML = Array.from({ length: 3 }, (_, i) =>
-    `<span class="w-em${i < c.progress ? ' got' : ''}">${ing.emoji}</span>`).join('');
+    artMarkup(c.type, `w-em${i < c.progress ? ' got' : ''}`)).join('');
   c.el.querySelector('.c-dish').textContent = dishOf(c.type);
   const haveEl = c.el.querySelector('.c-have');
   haveEl.textContent = c.progress > 0 && c.progress < 3 ? `已收 ${c.progress}/3` : '';
@@ -478,21 +600,26 @@ function renderPile(rebuild) {
     pileEl.querySelectorAll('.tile').forEach((t) => t.remove());
     tileEls.clear();
   }
-  const s = curLevel().itemSize;
   const alive = new Set(pile.map((p) => p.id));
   for (const it of pile) {
     let el = tileEls.get(it.id);
     if (!el) {
+      const d = tileDims(it.type);
       el = document.createElement('div');
-      el.className = 'tile';
-      el.style.width = el.style.height = s + 'px';
-      el.style.fontSize = Math.round(s * 0.55) + 'px';
-      el.addEventListener('click', () => onTileClick(it.id));
+      el.className = `tile ${d.art ? 'has-sprite' : 'is-fallback'}`;
+      el.style.width = it.w + 'px';
+      el.style.height = it.h + 'px';
+      if (d.art) {
+        el.innerHTML = `<img class="tile-sprite" src="${d.art.src}" alt="" draggable="false">`;
+        ensureArtMask(d.art.src);
+      } else {
+        el.innerHTML = `<span class="tile-emoji">${ingOf(it.type).emoji}</span>`;
+        el.style.fontSize = Math.round(d.s * 0.55) + 'px';
+      }
       pileEl.appendChild(el);
       tileEls.set(it.id, el);
     }
     el.dataset.type = it.type;
-    el.textContent = ingOf(it.type).emoji;
     el.style.left = it.x + 'px';
     el.style.top = it.y + 'px';
     el.style.zIndex = it.z;
@@ -523,7 +650,9 @@ function renderSlots() {
       m.className = 'mini';
       cell.appendChild(m);
     }
-    m.textContent = ingOf(type).emoji;
+    const art = artSpecOf(type);
+    m.classList.toggle('has-sprite', !!art);
+    m.innerHTML = artMarkup(type, art ? 'slot-sprite' : '');
     m.dataset.type = type;
     m.classList.toggle('wanted', wantedTypes.has(type));
   }
@@ -572,10 +701,10 @@ function showIntro() {
   document.getElementById('intro-goal').textContent = `🍽️ 招待 ${lv.goal} 位客人 · 食材 ${lv.goal * 3} 份恰好售罄`;
   // 本关账本：每种魔物各要几份，摊前公示
   document.getElementById('intro-recipe').innerHTML = pool()
-    .map((t) => `<span>${ingOf(t).emoji}×${planCount(t)}</span>`).join('');
+    .map((t) => `<span>${artMarkup(t, 'recipe-art')}×${planCount(t)}</span>`).join('');
   const chips = [];
-  if (lv.keyBox) chips.push('🔑 哥布林食盒 · 凑三把钥匙开盒');
-  if (lv.lid) chips.push(`🥘 蒙盖的锅 · 完成 ${lv.lid} 份订单掀盖`);
+  if (lv.keyBox) chips.push(`🔑 哥布林食盒 · 凑三把钥匙开盒（锁着 ${plan.boxTypes.length} 道菜）`);
+  if (lv.lid) chips.push(`🥘 蒙盖的锅 · 完成 ${lv.lid} 份订单掀盖（藏着 ${plan.lidTypes.length} 道菜）`);
   document.getElementById('intro-chips').innerHTML = chips.map((c) => `<span>${c}</span>`).join('');
   introEl.classList.remove('hidden');
   introEl.classList.remove('fadeout');
@@ -596,6 +725,43 @@ function hideIntro() {
 }
 
 // ---------- 交互 ----------
+function pointHitsTile(it, px, py) {
+  const dx = px - it.x;
+  const dy = py - it.y;
+  const rad = it.rot * Math.PI / 180;
+  const cos = Math.cos(rad), sin = Math.sin(rad);
+  const lx = dx * cos + dy * sin;
+  const ly = -dx * sin + dy * cos;
+  if (Math.abs(lx) > it.w / 2 || Math.abs(ly) > it.h / 2) return false;
+
+  const art = artSpecOf(it.type);
+  if (art) {
+    const entry = artMaskCache.get(art.src);
+    if (entry && entry.mask) {
+      const m = entry.mask;
+      const ix = Math.min(m.size - 1, Math.max(0, Math.floor((lx / it.w + 0.5) * m.size)));
+      const iy = Math.min(m.size - 1, Math.max(0, Math.floor((ly / it.h + 0.5) * m.size)));
+      return m.data[(iy * m.size + ix) * 4 + 3] >= HIT_ALPHA_MIN;
+    }
+    return true;
+  }
+
+  // emoji 占位阶段仍用圆形命中区
+  const rx = lx / (it.w * 0.5);
+  const ry = ly / (it.h * 0.5);
+  return rx * rx + ry * ry <= 1;
+}
+
+function onPileClick(e) {
+  if (e.target.closest('.lockbox, .lidded')) return;
+  const rect = pileEl.getBoundingClientRect();
+  const px = e.clientX - rect.left;
+  const py = e.clientY - rect.top;
+  const topDown = [...pile].sort((a, b) => b.z - a.z);
+  const hit = topDown.find((it) => pointHitsTile(it, px, py));
+  if (hit) onTileClick(hit.id);
+}
+
 function onTileClick(id) {
   if (over) return;
   const it = pile.find((p) => p.id === id);
@@ -640,13 +806,14 @@ function onTileClick(id) {
 }
 
 function flyToCustomer(fromRect, custEl, type) {
-  const s = curLevel().itemSize;
+  const d = tileDims(type);
   const toRect = custEl.getBoundingClientRect();
   const f = document.createElement('div');
-  f.className = 'flyer';
-  f.textContent = ingOf(type).emoji;
-  f.style.width = f.style.height = s + 'px';
-  f.style.fontSize = Math.round(s * 0.55) + 'px';
+  f.className = `flyer${d.art ? ' has-sprite' : ''}`;
+  f.innerHTML = artMarkup(type, d.art ? 'flyer-art' : '');
+  f.style.width = d.w + 'px';
+  f.style.height = d.h + 'px';
+  if (!d.art) f.style.fontSize = Math.round(d.s * 0.55) + 'px';
   f.style.left = fromRect.left + fromRect.width / 2 + 'px';
   f.style.top = fromRect.top + fromRect.height / 2 + 'px';
   document.body.appendChild(f);
@@ -670,12 +837,13 @@ function flyToCustomer(fromRect, custEl, type) {
 }
 
 function flyToSlot(fromRect, toRect, type) {
-  const s = curLevel().itemSize;
+  const d = tileDims(type);
   const f = document.createElement('div');
-  f.className = 'flyer';
-  f.textContent = ingOf(type).emoji;
-  f.style.width = f.style.height = s + 'px';
-  f.style.fontSize = Math.round(s * 0.55) + 'px';
+  f.className = `flyer${d.art ? ' has-sprite' : ''}`;
+  f.innerHTML = artMarkup(type, d.art ? 'flyer-art' : '');
+  f.style.width = d.w + 'px';
+  f.style.height = d.h + 'px';
+  if (!d.art) f.style.fontSize = Math.round(d.s * 0.55) + 'px';
   f.style.left = fromRect.left + fromRect.width / 2 + 'px';
   f.style.top = fromRect.top + fromRect.height / 2 + 'px';
   document.body.appendChild(f);
@@ -699,7 +867,7 @@ function resolveAfterPlace(type) {
     const cells = [...slotBarEl.children].filter((_, i) => slots[i] === 'key');
     for (const cell of cells) {
       const r = cell.getBoundingClientRect();
-      spawnPop(r, '🔑');
+      spawnPop(r, 'key');
     }
     slots = slots.filter((s) => s !== 'key');
     renderSlots();
@@ -715,7 +883,7 @@ function resolveAfterPlace(type) {
       spawned++;
       waiting.push(c);
       renderCustomer(c);
-      spawnPop(slotBarEl.children[0].getBoundingClientRect(), ingOf(type).emoji);
+      spawnPop(slotBarEl.children[0].getBoundingClientRect(), type);
       transferTrayToCustomer(c); // 转移内部自己清空餐盘对应食材并直接出餐
     } else {
       // 兜底：守恒保证不会走到，防御性清掉
@@ -736,14 +904,16 @@ function resolveAfterPlace(type) {
   updateHud();
 }
 
-function spawnPop(rect, emoji) {
+function spawnPop(rect, type) {
+  const d = tileDims(type);
   const p = document.createElement('div');
-  p.className = 'popfx';
-  p.textContent = emoji;
+  p.className = `popfx${d.art ? ' has-sprite' : ''}`;
+  p.innerHTML = artMarkup(type, d.art ? 'pop-art' : '');
   p.style.left = rect.left + rect.width / 2 + 'px';
   p.style.top = rect.top + rect.height / 2 + 'px';
-  p.style.width = p.style.height = '54px';
-  p.style.fontSize = '30px';
+  p.style.width = d.w + 'px';
+  p.style.height = d.h + 'px';
+  if (!d.art) p.style.fontSize = Math.round(d.s * 0.56) + 'px';
   document.body.appendChild(p);
   setTimeout(() => p.remove(), 420);
 }
@@ -764,16 +934,15 @@ function shakePile() {
   if (over || shakeLeft <= 0) return;
   shakeLeft--;
   const rect = pileEl.getBoundingClientRect();
-  const s = curLevel().itemSize;
-  const m = s / 2 + 4;
   const padL = lid && !lid.opened ? 104 : 0;
   const padR = keyBox && !keyBox.opened ? 104 : 0;
   const zs = shuffle(pile.map((_, i) => i + 1));
   pile.forEach((it, i) => {
-    it.x = rand(m + padL, Math.max(m + padL + 1, rect.width - m - padR));
-    it.y = rand(m, Math.max(m + 1, rect.height - m));
+    const spot = randomSpotFor(it.type, rect, padL, padR);
+    it.x = spot.x;
+    it.y = spot.y;
     it.z = zs[i];
-    it.rot = rand(-18, 18);
+    it.rot = spot.rot;
   });
   computeBlocked();
   renderPile(false);
@@ -822,6 +991,7 @@ function gameOver(win, loseTitle, loseText) {
 }
 
 shakeBtn.addEventListener('click', shakePile);
+pileEl.addEventListener('click', onPileClick);
 restartBtn.addEventListener('click', () => {
   if (!overlayEl.classList.contains('hidden')) return;
   startLevel(themeIdx, lvIdx);

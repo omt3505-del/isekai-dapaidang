@@ -77,7 +77,6 @@ h1 { font-size: 22px; letter-spacing: 3px; color: var(--gold); text-shadow: 0 2p
 .customer .c-want .w-em.got { opacity: 1; animation: emgot .3s ease; }
 @keyframes emgot { 50% { transform: scale(1.4); } }
 .customer .c-dish { font-size: 10px; color: var(--gold); }
-.customer .c-have { font-size: 10px; color: #9fd99f; }
 .customer .c-bubble.pulse { animation: bubblepulse .5s ease; }
 @keyframes bubblepulse { 50% { background: rgba(255, 217, 138, .3); transform: scale(1.08); } }
 .customer.served {

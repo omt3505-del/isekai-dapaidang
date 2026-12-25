@@ -496,7 +496,7 @@ function renderCustomer(c) {
   el.innerHTML = `
     <img class="c-avatar" src="${c.species.avatar}" alt="" width="52" height="52" draggable="false">
     <div class="c-name">${c.species.name}</div>
-    <div class="c-bubble"><span class="c-want"></span><span class="c-dish"></span><span class="c-have"></span></div>`;
+    <div class="c-bubble"><span class="c-want"></span><span class="c-dish"></span></div>`;
   customersEl.appendChild(el);
   c.el = el;
   refreshBubble(c);
@@ -507,8 +507,6 @@ function refreshBubble(c) {
   c.el.querySelector('.c-want').innerHTML = Array.from({ length: 3 }, (_, i) =>
     artMarkup(c.type, `w-em${i < c.progress ? ' got' : ''}`)).join('');
   c.el.querySelector('.c-dish').textContent = dishOf(c.type);
-  const haveEl = c.el.querySelector('.c-have');
-  haveEl.textContent = c.progress > 0 && c.progress < 3 ? `已收 ${c.progress}/3` : '';
 }
 
 // 餐盘里的存货直接划给顾客：账目同步结清，飞行只是视觉
